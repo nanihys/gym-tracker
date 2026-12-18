@@ -1,6 +1,6 @@
 // Offline-Cache: erst Cache, im Hintergrund aktualisieren
-const CACHE = "gym-v2";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon.svg"];
+const CACHE = "gym-v3";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png", "favicon.svg", "favicon-dark.svg", "apple-touch-icon-dark.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });

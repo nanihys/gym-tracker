@@ -46,7 +46,7 @@ h2{font-size:12px;margin:26px 0 10px;color:var(--mute);font-weight:700;text-tran
 .btn:disabled{opacity:.35;cursor:default}
 .btn:active:not(:disabled){transform:scale(.98)}
 .row{display:flex;gap:8px;align-items:center}
-input[type=text]{font:inherit;color:var(--ink);background:var(--surface);border:2px solid transparent;border-radius:16px;padding:14px;width:100%;min-width:0;box-shadow:var(--shadow)}
+input[type=text],input[type=password]{font:inherit;color:var(--ink);background:var(--surface);border:2px solid transparent;border-radius:16px;padding:14px;width:100%;min-width:0;box-shadow:var(--shadow)}
 input:focus{outline:0;border-color:var(--a1)}
 .lbl{font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin:0 0 6px}
 .meta{color:var(--mute);font-size:14px;margin-top:2px}
@@ -122,6 +122,12 @@ svg text{fill:var(--mute);font-size:10px}
 .hrow b{font-size:18px;font-weight:800}
 .hrow .d{color:var(--mute);font-size:14px;margin-left:auto}
 .row.wrap{flex-wrap:wrap}
+.logotile{display:flex;flex-direction:column;align-items:center;gap:8px;border:2px solid transparent;background:var(--surface2);border-radius:18px;padding:12px 14px;cursor:pointer;font-weight:700;font-size:14px;min-width:84px}
+.logotile.on{border-color:var(--a1)}
+.logotile img{width:56px;height:56px;border-radius:14px;display:block}
+.logotile .pair{display:flex}
+.logotile .pair img{width:36px;height:36px;border-radius:10px}
+.logotile .pair img+img{margin-left:-10px}
 .prof{display:flex;gap:6px;flex:none}
 .prof .pill{width:40px;height:40px;padding:0;font-size:15px}
 .swipehint{color:var(--mute);font-size:13px;margin:-6px 0 14px}
@@ -306,7 +312,9 @@ function renderHome(){
     h("div",{class:"row wrap"},
       h("button",{class:"btn ghost small",onclick:()=>exportCsv(csvBox)},"Als CSV kopieren"),
       h("button",{class:"btn ghost small",onclick:()=>loadPreset(false)},"Plan ergänzen")),
-    csvBox
+    csvBox,
+    h("h2",{},"Logo"),
+    logoCard()
   );
   refresh();
 }
@@ -662,6 +670,33 @@ function syncCard(){
     h("div",{class:"row"}, tok, go));
 }
 
+// ---------- logo (hell / dunkel / automatisch) ----------
+const LOGOS = [
+  ["teal","Hell","favicon.svg","apple-touch-icon.png"],
+  ["dark","Dunkel","favicon-dark.svg","apple-touch-icon-dark.png"],
+  ["auto","Auto","",""]];
+const darkMq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
+const logoPref = () => { const v = lsGet("gym.logo"); return LOGOS.some(x => x[0] === v) ? v : "teal"; };
+function applyLogo(){
+  const p = logoPref(), key = p === "auto" ? (darkMq && darkMq.matches ? "dark" : "teal") : p;
+  const L = LOGOS.find(x => x[0] === key);
+  const icon = document.querySelector('link[rel="icon"]'), touch = document.querySelector('link[rel="apple-touch-icon"]');
+  if (icon) icon.setAttribute("href", L[2]);
+  if (touch) touch.setAttribute("href", L[3]);
+}
+if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", applyLogo);
+function logoCard(){
+  const cur = logoPref();
+  const tile = ([k, name, fav]) => h("button",{class:"logotile" + (k === cur ? " on" : ""),"aria-pressed":String(k === cur),onclick:()=>{ lsSet("gym.logo", k); applyLogo(); renderHome(); toast("Logo: " + name); }},
+    k === "auto"
+      ? h("span",{class:"pair"}, h("img",{src:"favicon.svg",alt:""}), h("img",{src:"favicon-dark.svg",alt:""}))
+      : h("img",{src:fav,alt:""}),
+    h("span",{}, name));
+  return h("div",{class:"card"},
+    h("div",{class:"row wrap",style:"gap:10px"}, ...LOGOS.map(tile)),
+    h("div",{class:"meta",style:"margin-top:12px"},"Gilt sofort für Tab-Symbol und Vorschau. Das Symbol auf dem Home-Bildschirm wird nur beim Hinzufügen übernommen: App vom Home-Bildschirm entfernen und in Safari neu hinzufügen. Vorher Sync einrichten oder Backup speichern, sonst gehen die lokalen Daten beim Entfernen verloren. Auto nimmt beim Hinzufügen die Variante passend zum Hell-/Dunkelmodus deines Geräts."));
+}
+
 // ---------- backup / restore ----------
 function backupInfo(){
   let t = 0; try { t = Number(localStorage.getItem("gym.lastBackup." + profile)) || 0; } catch(e){}
@@ -720,6 +755,7 @@ async function connect(){
   } catch(e){ return null; }
 }
 (async function init(){
+  applyLogo();
   // ask the browser to keep the data (fewer surprise deletions); installed apps usually get it
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(e){}
   try { if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register("sw.js").catch(()=>{}); } catch(e){}
